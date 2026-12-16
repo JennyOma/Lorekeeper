@@ -25,17 +25,46 @@ resource "aws_iam_role" "register_upload" {
 }
 
 # 3. Allow writes only to LoreKeeper's documents table
+
 resource "aws_iam_role_policy" "register_upload" {
   name = "lorekeeper-dev-register-upload-policy"
   role = aws_iam_role.register_upload.id
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["dynamodb:PutItem"]
-      Resource = aws_dynamodb_table.documents.arn
-    }]
+
+    Statement = [
+      {
+        Sid    = "ManageDocumentMetadata"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem"
+        ]
+        Resource = aws_dynamodb_table.documents.arn
+      },
+      {
+        Sid    = "ReadUploadedDocuments"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion"
+        ]
+        Resource = "${aws_s3_bucket.documents.arn}/uploads/*"
+      },
+      {
+        Sid      = "DecryptDocumentUsingS3"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = aws_kms_key.documents.arn
+
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "s3.eu-west-2.amazonaws.com"
+          }
+        }
+      }
+    ]
   })
 }
 
@@ -68,8 +97,9 @@ resource "aws_lambda_function" "register_upload" {
 
   environment {
     variables = {
-      DOCUMENTS_TABLE = aws_dynamodb_table.documents.name
-      DOCUMENT_BUCKET = aws_s3_bucket.documents.bucket
+      DOCUMENTS_TABLE      = aws_dynamodb_table.documents.name
+      DOCUMENT_BUCKET      = aws_s3_bucket.documents.bucket
+      DOCUMENT_KMS_KEY_ARN = aws_kms_key.documents.arn
     }
   }
 
