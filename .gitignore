@@ -102,3 +102,4 @@ planout
 # Python-generated files
 __pycache__/
 *.pyc
+/terraform/register_upload.zip

@@ -46,4 +46,42 @@ resource "aws_cognito_user_pool_client" "web" {
     id_token      = "minutes"
     refresh_token = "days"
   }
+
+  # Allow browser-based sign-in
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes = [
+    "openid",
+    "email",
+    "${aws_cognito_resource_server.lorekeeper.identifier}/uploads.write"
+  ]
+
+  # Return users to our future local application
+  callback_urls = ["http://localhost:3000/callback"]
+  logout_urls   = ["http://localhost:3000/"]
+
+  supported_identity_providers = ["COGNITO"]
+
+} # This closes the web client resource
+
+# LoreKeeper - Cognito hosted sign-in domain
+
+resource "aws_cognito_user_pool_domain" "login" {
+  domain = "lorekeeper-dev-${replace(lower(aws_cognito_user_pool.users.id), "_", "-")}"
+
+  user_pool_id          = aws_cognito_user_pool.users.id
+  managed_login_version = 1
+}
+
+# LoreKeeper - Custom API permissions
+
+resource "aws_cognito_resource_server" "lorekeeper" {
+  identifier   = "lorekeeper"
+  name         = "LoreKeeper API"
+  user_pool_id = aws_cognito_user_pool.users.id
+
+  scope {
+    scope_name        = "uploads.write"
+    scope_description = "Request document upload permission"
+  }
 }
