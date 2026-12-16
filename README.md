@@ -160,3 +160,4 @@
 
 # The longer-term research focus is evaluating privacy-preserving AI document processing and human-reviewed sensitive-information redaction.
 - **Basic PDF intake validation:** An event-driven AWS Lambda checks uploaded file size, content type, encryption metadata and preliminary PDF markers. DynamoDB records the result as `BASIC_CHECKS_PASSED` or `REJECTED`. Full structural validation and malware scanning remain planned.
+Automated unit tests for preliminary PDF validation, using mocked AWS responses without requiring live uploads.
